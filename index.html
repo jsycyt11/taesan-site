@@ -1546,6 +1546,20 @@
   .b-detail > div, .b-detail{min-width:0;}
   .b-spec2.four{max-width:100%;}
 
+  /* 상품 카드: 사진을 옆으로 넘기기 */
+  .card-slides{position:absolute; inset:0; z-index:1; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;}
+  .card-slides::-webkit-scrollbar{display:none;}
+  .card-slides img{flex:0 0 100%; width:100%; height:100%; min-width:0; object-fit:cover; scroll-snap-align:start; scroll-snap-stop:always; display:block;}
+  .card-slides:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  .card-dots{position:absolute; top:22px; right:16px; z-index:3; display:flex; gap:6px; pointer-events:none;}
+  .card-dots i{width:6px; height:6px; border-radius:50%; background:rgba(242,238,232,.28); transition:background .2s, transform .2s;}
+  .card-dots i.on{background:#f2eee8; transform:scale(1.15);}
+  .card-arrow{position:absolute; top:50%; z-index:3; width:40px; height:40px; margin-top:-20px; border-radius:50%; background:rgba(11,9,9,.55); color:#fff; font-size:22px; line-height:1; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .2s; cursor:pointer;}
+  .card-arrow.prev{left:10px;} .card-arrow.next{right:10px;}
+  .card-visual:hover .card-arrow, .card-arrow:focus-visible{opacity:1;}
+  @media (hover:none){ .card-arrow{display:none;} }
+  .card-visual .sold-flag{z-index:2;}
+
   /* 泰山 옆 한글 '태산' — 붓 명조, 한자와 같은 결 */
   .r-hero h1 .h-ko{display:block; font-family:'Song Myung', 'Noto Serif KR', serif; font-weight:400; font-size:.34em; letter-spacing:.32em; line-height:1; margin:.34em 0 0 .06em; color:#d9d0c6; filter:url(#tsBrush);}
   @media (max-width:900px){ .r-hero h1 .h-ko{font-size:.3em; margin-top:.3em;} }
@@ -2085,9 +2099,16 @@
     </div>
 
     <div class="admin-panel" data-panel="products" style="display:none;">
+      <div class="admin-form" id="presetBox">
+        <h4>와펜 · 등판 자수 에디션 6종</h4>
+        <p class="help">크롭 후드 · 스탠드넥(S) · 니트 하이브리드의 와펜 에디션 3개와 등판 자수 에디션 3개를 예약 판매로 한 번에 올려요. 이미 같은 이름의 상품이 있으면 건너뛰어요. 올린 뒤 아래 목록에서 가격 · 수량 · 설명을 고칠 수 있어요.</p>
+        <p class="auth-msg" id="presetMsg"></p>
+        <button class="checkout-btn" id="presetEditions" type="button">에디션 6종 한 번에 올리기</button>
+      </div>
       <div class="admin-form" id="productForm">
         <h4 id="pfTitle">새 상품 올리기</h4>
         <div class="co-field"><label>사진 (여러 장 선택 가능, 첫 사진이 대표)</label><input type="file" id="pfImages" accept="image/*" multiple></div>
+        <div class="co-field"><label>사이트에 올려둔 사진 추가 (예: /img/hood-front.jpg · 쉼표로 여러 개)</label><div class="coupon-row"><input type="text" id="pfImgPath" placeholder="/img/사진이름.jpg" style="text-transform:none;"><button type="button" id="pfImgAdd">추가</button></div></div>
         <div class="pf-images" id="pfImagePreview"></div>
         <div class="row2">
           <div class="co-field"><label>브랜드</label><input type="text" id="pfBrand" placeholder="泰山" list="brandList"></div>
@@ -2103,6 +2124,11 @@
           <div class="co-field"><label>색상 (쉼표로 구분)</label><input type="text" id="pfColors" placeholder="블랙, 차콜, 크림"></div>
           <div class="co-field"><label>사이즈 (쉼표로 구분)</label><input type="text" id="pfSizes" placeholder="M, L, XL"></div>
         </div>
+        <div class="row2">
+          <div class="co-field"><label>추가 옵션 이름 (선택)</label><input type="text" id="pfOptLabel" placeholder="팔 패치 (1개 포함) 또는 등판 문구"></div>
+          <div class="co-field"><label>추가 옵션 목록 (쉼표로 구분)</label><input type="text" id="pfOptList" placeholder="TAESAN, BOXING, MMA"></div>
+        </div>
+        <p class="help">추가 옵션을 채우면 손님이 색상·사이즈와 함께 하나를 꼭 골라야 해요. 주문서에는 "M · 등판 문구 BOXING"처럼 사이즈 옆에 적혀요.</p>
         <label class="check"><input type="checkbox" id="pfPreorder"> 예약판매 상품 (예약 기간에만 구매, 나중에 발송)</label>
         <label class="check" style="display:none;"><input type="checkbox" id="pfNumbered"> 넘버링</label>
         <div class="row2">
@@ -2496,7 +2522,15 @@ function fmtDate(iso){
   const d = new Date(iso);
   return `${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
-function hasOptions(p){ return (p.colors && p.colors.length) || (p.sizes && p.sizes.length); }
+/* 추가 옵션 (팔 패치 · 등판 문구): 상품의 measure.opt = { label, list } */
+function extraOpt(p){
+  const o = p && p.measure && p.measure.opt;
+  if(!o || !Array.isArray(o.list) || !o.list.length) return null;
+  const label = String(o.label || '옵션');
+  return { label, name: label.replace(/\s*\(.*?\)\s*/g, '').trim() || '옵션', list: o.list.map(String) };
+}
+function josaEul(w){ const c = String(w).trim().slice(-1).charCodeAt(0); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '을' : '를'; }
+function hasOptions(p){ return (p.colors && p.colors.length) || (p.sizes && p.sizes.length) || !!extraOpt(p); }
 function maxPer(p){ return isBrand(p) ? (p.max_per_order || 99) : 1; }
 function colorNote(p, c){ return (c && p.color_notes && p.color_notes[c]) || p.ship_note || ''; }
 function shipSummary(p){
@@ -2676,7 +2710,12 @@ function renderGrid(){
     return;
   }
   const cardOf = p => {
-    const img = (p.images && p.images[0]) ? `<img class="card-img" src="${esc(p.images[0])}" alt="${esc(p.name)}" loading="lazy">` + (p.images[1] ? `<img class="card-img2" src="${esc(p.images[1])}" alt="" loading="lazy">` : '') : `<div class="brand-mark">${esc(p.brand)}<small>사진 준비 중</small></div>`;
+    const ims = p.images || [];
+    const img = ims.length > 1
+      ? `<div class="card-slides" tabindex="0" aria-label="${esc(p.name)} 사진 넘기기">${ims.map((u, i) => `<img src="${esc(u)}" alt="${i ? '' : esc(p.name)}" loading="lazy">`).join('')}</div>`
+        + `<button type="button" class="card-arrow prev" data-d="-1" aria-label="이전 사진">‹</button><button type="button" class="card-arrow next" data-d="1" aria-label="다음 사진">›</button>`
+        + `<div class="card-dots">${ims.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`
+      : ims[0] ? `<img class="card-img" src="${esc(ims[0])}" alt="${esc(p.name)}" loading="lazy">` : `<div class="brand-mark">${esc(p.brand)}<small>사진 준비 중</small></div>`;
     return `
     <div class="card ${isSold(p) ? 'is-sold' : ''}" data-id="${p.id}">
       <div class="card-visual">
@@ -2704,6 +2743,16 @@ function renderGrid(){
   };
   grid.classList.add('grouped');
   grid.innerHTML = dropGroups(list, cardOf);
+  grid.querySelectorAll('.card-slides').forEach(sl => {
+    const v = sl.parentElement;
+    const dots = [...v.querySelectorAll('.card-dots i')];
+    const cur = () => Math.round(sl.scrollLeft / (sl.clientWidth || 1));
+    const go = d => { const n = sl.children.length; sl.scrollTo({ left: ((cur() + d + n) % n) * sl.clientWidth, behavior: 'smooth' }); };
+    let raf = 0;
+    sl.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const i = cur(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }); }, { passive: true });
+    v.querySelectorAll('.card-arrow').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); go(Number(b.dataset.d)); }));
+    sl.addEventListener('keydown', e => { if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); e.stopPropagation(); go(e.key === 'ArrowRight' ? 1 : -1); } });
+  });
 
   grid.querySelectorAll('.add-btn:not(:disabled)').forEach(btn=>{
     btn.addEventListener('click', (e)=>{
@@ -3006,7 +3055,8 @@ function openProductModal(id){
   } else po.innerHTML = '';
 
   // 옵션
-  const sel = { color: (p.colors||[]).length === 1 ? p.colors[0] : null, size: (p.sizes||[]).length === 1 ? p.sizes[0] : null, qty: 1 };
+  const xo = extraOpt(p);
+  const sel = { color: (p.colors||[]).length === 1 ? p.colors[0] : null, size: (p.sizes||[]).length === 1 ? p.sizes[0] : null, opt: xo && xo.list.length === 1 ? xo.list[0] : null, qty: 1 };
   const optsEl = document.getElementById('modalOpts');
   const optMsg = document.getElementById('modalOptMsg');
   optMsg.textContent = '';
@@ -3022,7 +3072,7 @@ function openProductModal(id){
       const tag = out ? ' · 품절 · 예약 가능' : (showLeft(l) ? ` · ${l}장 남음` : '');
       return `<button type="button" class="opt-btn ${sel[key]===v?'on':''} ${out?'out':''}" data-k="${key}" data-v="${esc(v)}">${esc(v)}${tag}</button>`;
     }).join('')}</div></div>` : '';
-    optsEl.innerHTML = canBuy(p) ? group('color','색상',p.colors) + group('size','사이즈',p.sizes) +
+    optsEl.innerHTML = canBuy(p) ? group('color','색상',p.colors) + group('size','사이즈',p.sizes) + (xo ? group('opt', xo.label, xo.list) : '') +
       (maxPer(p) > 1 ? `<div class="opt-group"><div class="lab">수량</div><div class="qty"><button type="button" data-q="-1">−</button><span>${sel.qty}</span><button type="button" data-q="1">+</button></div></div>` : '') : '';
     const soNow = sel.color && isOut(leftOf(p, sel.color, sel.size));
     if(soNow){
@@ -3056,7 +3106,9 @@ function openProductModal(id){
   addBtn.onclick = ()=>{
     if((p.colors||[]).length && !sel.color){ optMsg.textContent = '색상을 골라주세요.'; return; }
     if((p.sizes||[]).length && !sel.size){ optMsg.textContent = '사이즈를 골라주세요.'; return; }
-    const err = addToCart(p.id, sel.color, sel.size, sel.qty);
+    if(xo && !sel.opt){ optMsg.textContent = `${xo.name}${josaEul(xo.name)} 골라주세요.`; return; }
+    const sizeVal = xo ? [sel.size, `${xo.name} ${sel.opt}`].filter(Boolean).join(' · ') : sel.size;
+    const err = addToCart(p.id, sel.color, sizeVal, sel.qty);
     if(err){ optMsg.textContent = err === 'unavailable' ? '지금은 구매할 수 없어요.' : err; return; }
     closeProductModal();
   };
@@ -3931,6 +3983,7 @@ function resetProductForm(){
   document.getElementById('pfNumbered').checked = false;
   document.getElementById('pfColorNotes').value = '';
   document.getElementById('pfColorStock').value = '';
+  ['pfOptLabel','pfOptList','pfImgPath'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('pfGrade').value = 'A';
   document.getElementById('pfLot').value = '';
   document.getElementById('pfImages').value = '';
@@ -3978,6 +4031,9 @@ function startEditProduct(id){
   document.getElementById('pfShoulder').value = m.shoulder || '';
   document.getElementById('pfChest').value = m.chest || '';
   document.getElementById('pfSleeve').value = m.sleeve || '';
+  document.getElementById('pfOptLabel').value = (m.opt && m.opt.label) || '';
+  document.getElementById('pfOptList').value = ((m.opt && m.opt.list) || []).join(', ');
+  document.getElementById('pfImgPath').value = '';
   document.getElementById('pfDesc').value = p.description || '';
   document.getElementById('pfImages').value = '';
   document.getElementById('pfSubmit').textContent = '수정 저장';
@@ -3999,6 +4055,330 @@ async function uploadImages(files){
 }
 
 document.getElementById('pfCancel').addEventListener('click', resetProductForm);
+
+/* 사이트에 올려둔 사진 주소로 추가 */
+document.getElementById('pfImgAdd').addEventListener('click', ()=>{
+  const el = document.getElementById('pfImgPath');
+  const add = el.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean).map(v => /^(https?:)?\//.test(v) ? v : '/' + v.replace(/^\.?\//, ''));
+  if(!add.length) return;
+  editingImages.push(...add); el.value = ''; renderEditingImages();
+});
+
+/* 와펜 · 등판 자수 에디션 6종 한 번에 올리기 */
+const EDITION_PRESETS = [
+ {
+  "brand": "泰山",
+  "name": "泰山 크롭 후드 경량 패딩 · 와펜 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙",
+   "아이보리",
+   "그레이"
+  ],
+  "sizes": [
+   "M (총장 61cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "와펜 제작이 끝나는 대로 주문 순서대로 발송",
+  "price": 89000,
+  "sale_price": null,
+  "measure": {
+   "shoulder": 55,
+   "chest": 57,
+   "sleeve": 53,
+   "total": 61,
+   "opt": {
+    "label": "팔 패치 (1개 포함)",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "크롭 후드 경량 패딩에 왼팔 벨크로 와펜을 더한 에디션.\n가슴에 泰山 자수, 팔에는 고른 종목 패치 1개.\n\n[패치] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 직조 와펜 6×6cm, 뒷면 벨크로라 떼었다 붙일 수 있어요.\n· 세탁할 땐 패치를 떼고 빨아주세요.\n\n[사이즈] M (총장 61cm)\n· 가슴단면 57cm, 어깨 55cm 드롭 숄더 크롭 기장이에요.\n· 평소 M~L은 오버핏, XL은 몸에 가깝게 맞아요.\n\n소재: 폴리\n\n[예약 판매] 와펜 제작이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 와펜 사진은 예상 이미지예요. 패치 종류는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/hood-wappen.jpg",
+   "/img/drop01-ivory.jpg",
+   "/img/drop01-gray.jpg",
+   "/img/drop01-black.jpg",
+   "/img/patch-7.jpg"
+  ]
+ },
+ {
+  "brand": "泰山",
+  "name": "泰山 스탠드넥 경량 패딩 · 와펜 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙"
+  ],
+  "sizes": [
+   "S (총장 56cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "와펜 제작이 끝나는 대로 주문 순서대로 발송",
+  "price": 89000,
+  "sale_price": null,
+  "measure": {
+   "sizes": {
+    "S": {
+     "shoulder": 47,
+     "chest": 50,
+     "total": 56
+    }
+   },
+   "opt": {
+    "label": "팔 패치 (1개 포함)",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "스탠드 칼라 경량 패딩에 왼팔 벨크로 와펜을 더한 에디션.\n가슴에 泰山 자수, 팔에는 고른 종목 패치 1개.\n\n[패치] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 직조 와펜 6×6cm, 뒷면 벨크로라 떼었다 붙일 수 있어요.\n· 세탁할 땐 패치를 떼고 빨아주세요.\n\n[사이즈] S (총장 56cm)\n· 어깨 47cm, 가슴단면 50cm의 짧은 기장이에요.\n· 여성 M~L, 남성은 S까지 추천해요.\n\n[예약 판매] 와펜 제작이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 와펜 사진은 예상 이미지예요. 패치 종류는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/standneck-wappen.jpg",
+   "/img/standneck-back.jpg",
+   "/img/drop03b-black.jpg",
+   "/img/patch-7.jpg"
+  ]
+ },
+ {
+  "brand": "泰山",
+  "name": "泰山 니트 하이브리드 패딩 · 와펜 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙",
+   "그레이"
+  ],
+  "sizes": [
+   "F (총장 63cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "와펜 제작이 끝나는 대로 주문 순서대로 발송",
+  "price": 95000,
+  "sale_price": null,
+  "measure": {
+   "sizes": {
+    "F": {
+     "shoulder": 50,
+     "chest": 58,
+     "total": 63
+    }
+   },
+   "opt": {
+    "label": "팔 패치 (1개 포함)",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "하이넥 니트 하이브리드 패딩에 왼팔 벨크로 와펜을 더한 에디션.\n가슴에 泰山 자수, 팔에는 고른 종목 패치 1개.\n\n[패치] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 직조 와펜 6×6cm, 뒷면 벨크로라 떼었다 붙일 수 있어요.\n· 세탁할 땐 패치를 떼고 빨아주세요.\n\n[사이즈] F (총장 63cm · 가슴단면 58 · 어깨 50)\n· 남성 L~XL은 딱 맞고, M은 넉넉하게 맞아요.\n\n[예약 판매] 와펜 제작이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 와펜 사진은 예상 이미지예요. 패치 종류는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/knit-wappen-black.jpg",
+   "/img/knit-wappen-gray.jpg",
+   "/img/knit-back-black.jpg",
+   "/img/knit-back-gray.jpg",
+   "/img/patch-7.jpg"
+  ]
+ },
+ {
+  "brand": "泰山",
+  "name": "泰山 크롭 후드 경량 패딩 · 등판 자수 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙"
+  ],
+  "sizes": [
+   "M (총장 61cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "등판 자수가 끝나는 대로 주문 순서대로 발송",
+  "price": 109000,
+  "sale_price": null,
+  "measure": {
+   "shoulder": 55,
+   "chest": 57,
+   "sleeve": 53,
+   "total": 61,
+   "opt": {
+    "label": "등판 문구",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "크롭 후드 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 자수한 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 27cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 완성된 패딩에 한 벌씩 자수해요.\n\n[사이즈] M (총장 61cm)\n· 가슴단면 57cm, 어깨 55cm 드롭 숄더 크롭 기장이에요.\n· 평소 M~L은 오버핏, XL은 몸에 가깝게 맞아요.\n\n소재: 폴리\n\n[예약 판매] 등판 자수가 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/hood-back-emb.jpg",
+   "/img/hood-front.jpg",
+   "/img/back-text-7.jpg"
+  ]
+ },
+ {
+  "brand": "泰山",
+  "name": "泰山 스탠드넥 경량 패딩 · 등판 자수 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙"
+  ],
+  "sizes": [
+   "S (총장 56cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "등판 자수가 끝나는 대로 주문 순서대로 발송",
+  "price": 109000,
+  "sale_price": null,
+  "measure": {
+   "sizes": {
+    "S": {
+     "shoulder": 47,
+     "chest": 50,
+     "total": 56
+    }
+   },
+   "opt": {
+    "label": "등판 문구",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "스탠드넥 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 자수한 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 27cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 완성된 패딩에 한 벌씩 자수해요.\n\n[사이즈] S (총장 56cm)\n· 어깨 47cm, 가슴단면 50cm의 짧은 기장이에요.\n· 여성 M~L, 남성은 S까지 추천해요.\n· 등판 자수 에디션은 S 사이즈로만 만들어요.\n\n[예약 판매] 등판 자수가 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/back-BOXING.jpg",
+   "/img/boxing-front.jpg",
+   "/img/back-7.jpg"
+  ]
+ },
+ {
+  "brand": "泰山",
+  "name": "泰山 니트 하이브리드 패딩 · 등판 자수 에디션",
+  "kind": "brand",
+  "colors": [
+   "블랙",
+   "그레이"
+  ],
+  "sizes": [
+   "F (총장 63cm)"
+  ],
+  "preorder": true,
+  "numbered": false,
+  "stock_limit": null,
+  "max_per_order": 99,
+  "color_notes": {},
+  "opens_at": null,
+  "closes_at": null,
+  "ship_note": "등판 자수가 끝나는 대로 주문 순서대로 발송",
+  "price": 129000,
+  "sale_price": null,
+  "measure": {
+   "sizes": {
+    "F": {
+     "shoulder": 50,
+     "chest": 58,
+     "total": 63
+    }
+   },
+   "opt": {
+    "label": "등판 문구",
+    "list": [
+     "TAESAN",
+     "BOXING",
+     "MMA",
+     "KICKBOXING",
+     "JIU-JITSU",
+     "JUDO",
+     "WRESTLING"
+    ]
+   }
+  },
+  "description": "하이넥 니트 하이브리드 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 자수한 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 27cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 완성된 패딩에 한 벌씩 자수해요.\n\n[사이즈] F (총장 63cm · 가슴단면 58 · 어깨 50)\n· 남성 L~XL은 딱 맞고, M은 넉넉하게 맞아요.\n\n[예약 판매] 등판 자수가 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
+  "images": [
+   "/img/knit-back-emb-black.jpg",
+   "/img/knit-back-emb-gray.jpg",
+   "/img/knit-front-black.jpg",
+   "/img/knit-front-gray.jpg",
+   "/img/back-text-7.jpg"
+  ]
+ }
+];
+document.getElementById('presetEditions').addEventListener('click', async ()=>{
+  const msg = document.getElementById('presetMsg');
+  const btn = document.getElementById('presetEditions');
+  const todo = EDITION_PRESETS.filter(r => !allProducts.some(x => x.name === r.name));
+  if(!todo.length){ msg.textContent = '6종 모두 이미 올라가 있어요.'; msg.className = 'auth-msg success'; return; }
+  if(!confirm(`예약 판매 상품 ${todo.length}개를 사이트에 바로 올릴까요?`)) return;
+  btn.disabled = true; msg.textContent = '올리는 중...'; msg.className = 'auth-msg';
+  try{
+    for(const r of todo){
+      const { error } = await sbClient.from('products').insert(r);
+      if(error) throw new Error(r.name + ': ' + error.message);
+    }
+    await loadProducts(); renderAdminProducts();
+    msg.textContent = `${todo.length}개를 올렸어요. 사이트에 바로 보여요.`; msg.className = 'auth-msg success';
+  } catch(err){
+    console.error(err);
+    msg.textContent = '올리기 실패: ' + (err.message || err); msg.className = 'auth-msg error';
+  } finally { btn.disabled = false; }
+});
 
 document.getElementById('pfSubmit').addEventListener('click', async ()=>{
   const msg = document.getElementById('pfMsg');
@@ -4044,7 +4424,9 @@ document.getElementById('pfSubmit').addEventListener('click', async ()=>{
       price, sale_price: sale,
       measure: (() => { const prev = editingId && allProducts.find(x => x.id === editingId); const ms = prev && prev.measure && prev.measure.sizes;
         const has = Object.values(measure).some(v => v);
-        return ms ? (has ? { ...measure, sizes: ms } : { sizes: ms }) : (has ? measure : null); })(),
+        const base = ms ? (has ? { ...measure, sizes: ms } : { sizes: ms }) : (has ? measure : null);
+        const optList = list('pfOptList'); const optLabel = document.getElementById('pfOptLabel').value.trim();
+        return optList.length ? { ...(base || {}), opt: { label: optLabel || '옵션', list: optList } } : base; })(),
       description: document.getElementById('pfDesc').value.trim() || null,
       images: [...editingImages, ...newUrls],
     };
