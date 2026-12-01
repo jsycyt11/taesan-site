@@ -2905,7 +2905,7 @@ function cardPoText(p){
 /* ================= 장바구니 ================= */
 /* cart: [{ id, p, color, size, qty }] */
 function cartQtyOf(id){ return cart.filter(l => l.id === id).reduce((s,l)=>s+l.qty, 0); }
-function addToCart(id, color=null, size=null, qty=1){
+function addToCart(id, color=null, size=null, qty=1, opt=null){
   const product = products.find(p=>p.id===id);
   if(!product || !canBuy(product)) return 'unavailable';
   const soPo = !!color && isOut(leftOf(product, color, size));
@@ -2921,15 +2921,17 @@ function addToCart(id, color=null, size=null, qty=1){
   const want = cartQtyOf(id) + qty;
   if(want > limit) return `한 주문당 ${limit}개까지 살 수 있어요.`;
   if(left !== null && want > left) return `남은 수량이 ${left}개예요.`;
-  const line = cart.find(l => l.id === id && l.color === color && l.size === size);
+  const line = cart.find(l => l.id === id && l.color === color && l.size === size && (l.opt || null) === (opt || null));
   if(line) line.qty += qty;
-  else cart.push({ id, p: product, color, size, qty, po: soPo, ship: soPo ? SOLDOUT_PO_SHIP : colorNote(product, color) });
+  else cart.push({ id, p: product, color, size, opt, qty, po: soPo, ship: soPo ? SOLDOUT_PO_SHIP : colorNote(product, color) });
   appliedCoupon = null;
   renderCart();
   openDrawer();
   return null;
 }
-function lineOpt(l){ return [l.color, l.size].filter(Boolean).join(' / '); }
+function lineOpt(l){ return [l.color, l.size, l.opt].filter(Boolean).join(' / '); }
+/* 팔 패치 · 등판 문구: 주문서 사이즈 칸은 그대로 두고 메모에 함께 적어요 */
+function optMemo(){ return cart.filter(l => l.opt).map(l => `${l.p.name.replace(/^泰山\s*/, '')} ${[l.color, szKey(l.size)].filter(Boolean).join(' ')} ×${l.qty} → ${l.opt}`).join(' / '); }
 function isPoLine(l){ return !!(l.p.preorder || l.po); }
 function cartHasPreorder(){ return cart.some(isPoLine); }
 
@@ -3107,8 +3109,7 @@ function openProductModal(id){
     if((p.colors||[]).length && !sel.color){ optMsg.textContent = '색상을 골라주세요.'; return; }
     if((p.sizes||[]).length && !sel.size){ optMsg.textContent = '사이즈를 골라주세요.'; return; }
     if(xo && !sel.opt){ optMsg.textContent = `${xo.name}${josaEul(xo.name)} 골라주세요.`; return; }
-    const sizeVal = xo ? [sel.size, `${xo.name} ${sel.opt}`].filter(Boolean).join(' · ') : sel.size;
-    const err = addToCart(p.id, sel.color, sizeVal, sel.qty);
+    const err = addToCart(p.id, sel.color, sel.size, sel.qty, xo ? `${xo.name} ${sel.opt}` : null);
     if(err){ optMsg.textContent = err === 'unavailable' ? '지금은 구매할 수 없어요.' : err; return; }
     closeProductModal();
   };
@@ -3461,8 +3462,8 @@ document.getElementById('coSubmitBtn').addEventListener('click', async ()=>{
   const orderId = 'TS' + Date.now().toString().slice(-8) + Math.floor(Math.random()*90+10);
   const order = {
     order_id: orderId, user_id: currentUser.id,
-    name, phone, address, memo,
-    items: cart.map(l => ({ id:l.id, brand:l.p.brand, name:l.p.name, color:l.color, size:l.size, qty:l.qty, price:effPrice(l.p), preorder:isPoLine(l), ship:l.ship || null })),
+    name, phone, address, memo: [memo, optMemo() && `[옵션] ${optMemo()}`].filter(Boolean).join(' · ') || null,
+    items: cart.map(l => ({ id:l.id, brand:l.p.brand, name:l.p.name, color:l.color, size:l.size, opt:l.opt || null, qty:l.qty, price:effPrice(l.p), preorder:isPoLine(l), ship:l.ship || null })),
     item_total: t.itemTotal, shipping: t.shipping, grand_total: t.grandTotal,
     discount: t.discount, coupon_code: appliedCoupon ? appliedCoupon.code : null,
     status: 'pending_payment',
@@ -3515,7 +3516,7 @@ async function submitBankOrder(f){
   const items = cart.map(l => ({ id:l.id, color:l.color, size:l.size, qty:l.qty }));
   const { data, error } = await sbClient.rpc('place_bank_order', {
     p_items: items, p_name: f.name, p_phone: f.phone, p_address: f.address,
-    p_memo: f.memo, p_depositor: depositor, p_coupon: appliedCoupon ? appliedCoupon.code : null,
+    p_memo: [f.memo, optMemo() && `[옵션] ${optMemo()}`].filter(Boolean).join(' · ') || null, p_depositor: depositor, p_coupon: appliedCoupon ? appliedCoupon.code : null,
   });
   btn.disabled = false;
   renderCheckoutSummary();
