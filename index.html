@@ -2101,7 +2101,7 @@
     <div class="admin-panel" data-panel="products" style="display:none;">
       <div class="admin-form" id="presetBox">
         <h4>와펜 · 등판 자수 에디션 6종</h4>
-        <p class="help">크롭 후드 · 스탠드넥(S) · 니트 하이브리드의 와펜 에디션 3개와 등판 자수 에디션 3개를 예약 판매로 한 번에 올려요. 이미 같은 이름의 상품이 있으면 건너뛰어요. 올린 뒤 아래 목록에서 가격 · 수량 · 설명을 고칠 수 있어요.</p>
+        <p class="help">크롭 후드 · 스탠드넥 · 니트 하이브리드의 와펜 에디션 3개와 등판 자수 에디션 3개를 예약 판매로 한 번에 올려요. 이미 같은 이름의 상품이 있으면 건너뛰어요. 올린 뒤 아래 목록에서 가격 · 수량 · 설명을 고칠 수 있어요.</p>
         <p class="auth-msg" id="presetMsg"></p>
         <button class="checkout-btn" id="presetEditions" type="button">에디션 6종 한 번에 올리기</button>
       </div>
@@ -4271,7 +4271,9 @@ const EDITION_PRESETS = [
    "블랙"
   ],
   "sizes": [
-   "S (총장 56cm)"
+   "S (총장 56cm)",
+   "M (총장 69cm)",
+   "L (총장 71cm)"
   ],
   "preorder": true,
   "numbered": false,
@@ -4289,6 +4291,16 @@ const EDITION_PRESETS = [
      "shoulder": 47,
      "chest": 50,
      "total": 56
+    },
+    "M": {
+     "shoulder": 47,
+     "chest": 55,
+     "total": 69
+    },
+    "L": {
+     "shoulder": 49,
+     "chest": 58,
+     "total": 71
     }
    },
    "opt": {
@@ -4304,7 +4316,7 @@ const EDITION_PRESETS = [
     ]
    }
   },
-  "description": "스탠드넥 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 자수한 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 27cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 완성된 패딩에 한 벌씩 자수해요.\n\n[사이즈] S (총장 56cm)\n· 어깨 47cm, 가슴단면 50cm의 짧은 기장이에요.\n· 여성 M~L, 남성은 S까지 추천해요.\n· 등판 자수 에디션은 S 사이즈로만 만들어요.\n\n[예약 판매] 등판 자수가 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
+    "description": "스탠드넥 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 자수한 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 27cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 완성된 패딩에 한 벌씩 자수해요.\n\n[사이즈] S (총장 56cm) / M (총장 69cm) / L (총장 71cm)\n· S: 어깨 47 · 가슴단면 50. 짧은 기장이라 여성 M~L, 남성은 S까지 추천해요.\n· M: 어깨 47 · 가슴단면 55. 평소 M을 입으면 딱 맞아요.\n· L: 어깨 49 · 가슴단면 58. 평소 L을 입으면 딱 맞아요.\n\n[예약 판매] 등판 자수가 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
   "images": [
    "/img/back-BOXING.jpg",
    "/img/boxing-front.jpg",
