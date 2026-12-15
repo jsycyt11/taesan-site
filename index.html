@@ -2125,10 +2125,10 @@
           <div class="co-field"><label>사이즈 (쉼표로 구분)</label><input type="text" id="pfSizes" placeholder="M, L, XL"></div>
         </div>
         <div class="row2">
-          <div class="co-field"><label>추가 옵션 이름 (선택)</label><input type="text" id="pfOptLabel" placeholder="팔 패치 (1개 포함) 또는 등판 문구"></div>
+          <div class="co-field"><label>추가 옵션 이름 (선택)</label><input type="text" id="pfOptLabel" placeholder="팔 패치 (1개 포함)"></div>
           <div class="co-field"><label>추가 옵션 목록 (쉼표로 구분)</label><input type="text" id="pfOptList" placeholder="TAESAN, BOXING, MMA"></div>
         </div>
-        <p class="help">추가 옵션을 채우면 손님이 색상·사이즈와 함께 하나를 꼭 골라야 해요. 주문서에는 "M · 등판 문구 BOXING"처럼 사이즈 옆에 적혀요.</p>
+        <p class="help">추가 옵션을 채우면 손님이 색상·사이즈와 함께 하나를 꼭 골라야 해요. 주문서에는 "M · 팔 패치 BOXING"처럼 사이즈 옆에 적혀요.</p>
         <label class="check"><input type="checkbox" id="pfPreorder"> 예약판매 상품 (예약 기간에만 구매, 나중에 발송)</label>
         <label class="check" style="display:none;"><input type="checkbox" id="pfNumbered"> 넘버링</label>
         <div class="row2">
@@ -4069,7 +4069,7 @@ document.getElementById('pfImgAdd').addEventListener('click', ()=>{
   editingImages.push(...add); el.value = ''; renderEditingImages();
 });
 
-/* 와펜 · 등판 에디션 6종 한 번에 올리기 */
+/* 와펜 에디션 3종 한 번에 올리기 */
 const EDITION_PRESETS = [
  {
   "brand": "泰山",
@@ -4218,162 +4218,6 @@ const EDITION_PRESETS = [
    "/img/knit-back-black.jpg",
    "/img/knit-back-gray.jpg",
    "/img/patch-7.jpg"
-  ]
- },
- {
-  "brand": "泰山",
-  "name": "泰山 크롭 후드 경량 패딩 · 등판 에디션",
-  "kind": "brand",
-  "colors": [
-   "블랙"
-  ],
-  "sizes": [
-   "M (총장 61cm)"
-  ],
-  "preorder": true,
-  "numbered": false,
-  "stock_limit": null,
-  "max_per_order": 99,
-  "color_notes": {},
-  "opens_at": null,
-  "closes_at": null,
-  "ship_note": "등판 작업이 끝나는 대로 주문 순서대로 발송",
-  "price": 89000,
-  "sale_price": null,
-  "measure": {
-   "shoulder": 55,
-   "chest": 57,
-   "sleeve": 53,
-   "total": 61,
-   "opt": {
-    "label": "등판 문구",
-    "list": [
-     "TAESAN",
-     "BOXING",
-     "MMA",
-     "KICKBOXING",
-     "JIU-JITSU",
-     "JUDO",
-     "WRESTLING"
-    ]
-   }
-  },
-  "description": "크롭 후드 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 넣은 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 26cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 무광 PU 필름을 한 벌씩 열로 눌러 붙여요(열전사).\n· 세탁은 뒤집어서 찬물로 하고, 건조기·다림질은 피해 주세요.\n\n[사이즈] M (총장 61cm)\n· 가슴단면 57cm, 어깨 55cm 드롭 숄더 크롭 기장이에요.\n· 평소 M~L은 오버핏, XL은 몸에 가깝게 맞아요.\n\n소재: 폴리\n\n[예약 판매] 등판 작업이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
-  "images": [
-   "/img/hood-back-emb.jpg",
-   "/img/hood-front.jpg",
-   "/img/back-text-7.jpg"
-  ]
- },
- {
-  "brand": "泰山",
-  "name": "泰山 스탠드넥 경량 패딩 · 등판 에디션",
-  "kind": "brand",
-  "colors": [
-   "블랙"
-  ],
-  "sizes": [
-   "S (총장 56cm)",
-   "M (총장 69cm)",
-   "L (총장 71cm)"
-  ],
-  "preorder": true,
-  "numbered": false,
-  "stock_limit": null,
-  "max_per_order": 99,
-  "color_notes": {},
-  "opens_at": null,
-  "closes_at": null,
-  "ship_note": "등판 작업이 끝나는 대로 주문 순서대로 발송",
-  "price": 89000,
-  "sale_price": null,
-  "measure": {
-   "sizes": {
-    "S": {
-     "shoulder": 47,
-     "chest": 50,
-     "total": 56
-    },
-    "M": {
-     "shoulder": 47,
-     "chest": 55,
-     "total": 69
-    },
-    "L": {
-     "shoulder": 49,
-     "chest": 58,
-     "total": 71
-    }
-   },
-   "opt": {
-    "label": "등판 문구",
-    "list": [
-     "TAESAN",
-     "BOXING",
-     "MMA",
-     "KICKBOXING",
-     "JIU-JITSU",
-     "JUDO",
-     "WRESTLING"
-    ]
-   }
-  },
-    "description": "스탠드넥 경량 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 넣은 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 26cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 무광 PU 필름을 한 벌씩 열로 눌러 붙여요(열전사).\n· 세탁은 뒤집어서 찬물로 하고, 건조기·다림질은 피해 주세요.\n\n[사이즈] S (총장 56cm) / M (총장 69cm) / L (총장 71cm)\n· S: 어깨 47 · 가슴단면 50. 짧은 기장이라 여성 M~L, 남성은 S까지 추천해요.\n· M: 어깨 47 · 가슴단면 55. 평소 M을 입으면 딱 맞아요.\n· L: 어깨 49 · 가슴단면 58. 평소 L을 입으면 딱 맞아요.\n\n[예약 판매] 등판 작업이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
-  "images": [
-   "/img/back-BOXING.jpg",
-   "/img/boxing-front.jpg",
-   "/img/back-7.jpg"
-  ]
- },
- {
-  "brand": "泰山",
-  "name": "泰山 니트 하이브리드 패딩 · 등판 에디션",
-  "kind": "brand",
-  "colors": [
-   "블랙",
-   "그레이"
-  ],
-  "sizes": [
-   "F (총장 63cm)"
-  ],
-  "preorder": true,
-  "numbered": false,
-  "stock_limit": null,
-  "max_per_order": 99,
-  "color_notes": {},
-  "opens_at": null,
-  "closes_at": null,
-  "ship_note": "등판 작업이 끝나는 대로 주문 순서대로 발송",
-  "price": 99000,
-  "sale_price": null,
-  "measure": {
-   "sizes": {
-    "F": {
-     "shoulder": 50,
-     "chest": 58,
-     "total": 63
-    }
-   },
-   "opt": {
-    "label": "등판 문구",
-    "list": [
-     "TAESAN",
-     "BOXING",
-     "MMA",
-     "KICKBOXING",
-     "JIU-JITSU",
-     "JUDO",
-     "WRESTLING"
-    ]
-   }
-  },
-  "description": "하이넥 니트 하이브리드 패딩 등판에 泰山을 크게, 그 아래에 고른 문구를 넣은 에디션.\n앞 가슴에도 泰山 자수.\n\n[등판 문구] TAESAN · BOXING · MMA · KICKBOXING · JIU-JITSU · JUDO · WRESTLING 중 1개\n· 등판 泰山 가로 약 26cm, 아래 문구는 모두 같은 글자 크기로 넣어요.\n· 무광 PU 필름을 한 벌씩 열로 눌러 붙여요(열전사).\n· 세탁은 뒤집어서 찬물로 하고, 건조기·다림질은 피해 주세요.\n\n[사이즈] F (총장 63cm · 가슴단면 58 · 어깨 50)\n· 남성 L~XL은 딱 맞고, M은 넉넉하게 맞아요.\n\n[예약 판매] 등판 작업이 끝나는 대로 주문 순서대로 보내드려요.\n\n※ 사진은 BOXING 예상 이미지예요. 다른 문구는 마지막 사진을 참고해 주세요.",
-  "images": [
-   "/img/knit-back-emb-black.jpg",
-   "/img/knit-back-emb-gray.jpg",
-   "/img/knit-front-black.jpg",
-   "/img/knit-front-gray.jpg",
-   "/img/back-text-7.jpg"
   ]
  }
 ];
