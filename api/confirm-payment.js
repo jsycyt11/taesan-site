@@ -127,6 +127,12 @@ export default async function handler(req, res) {
     let discount = 0;
     let appliedCoupon = null;
     if (order.coupon_code) {
+      // 세일(할인가) 상품이 담긴 주문에는 쿠폰을 쓸 수 없어요
+      const hasSale = lines.some((l) => {
+        const p = byId[l.id];
+        return p && p.sale_price !== null && p.sale_price !== undefined && p.sale_price !== '' && Number(p.sale_price) < Number(p.price);
+      });
+      if (hasSale) return res.status(400).json({ message: '세일 상품이 담겨 있어 쿠폰은 쓸 수 없어요.' });
       const cr = await sb('/rest/v1/rpc/coupon_discount', {
         method: 'POST',
         body: { p_code: order.coupon_code, p_subtotal: subtotal },

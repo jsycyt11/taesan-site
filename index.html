@@ -2844,8 +2844,8 @@ async function claimWelcome(){
 function renderWelcome(){
   const box = document.getElementById('welcomeBox');
   if(!box) return;
-  if(!welcomeUsable() || payMode() !== 'bank'){
-    box.innerHTML = '';
+  if(!welcomeUsable() || payMode() !== 'bank' || couponBlocked()){
+    box.innerHTML = (welcomeUsable() && payMode() === 'bank' && couponBlocked()) ? `<div class="wc-card"><div><b>첫 구매 쿠폰 −${won(myWelcome.amount)}</b><span>세일 상품에는 쓸 수 없어요 · 다음 주문에 써 주세요</span></div></div>` : '';
     if(appliedCoupon && appliedCoupon.code === 'WELCOME'){ appliedCoupon = null; }
     return;
   }
@@ -2945,6 +2945,10 @@ function removeFromCart(idx){
 }
 
 function cartSubtotal(){ return cart.reduce((sum,l)=>sum+effPrice(l.p)*l.qty, 0); }
+/* 세일(할인가) 상품이 담겨 있으면 쿠폰은 쓸 수 없어요 */
+function onSale(p){ return p && p.sale_price !== null && p.sale_price !== undefined && p.sale_price !== '' && Number(p.sale_price) < Number(p.price); }
+function couponBlocked(){ return cart.some(l => onSale(l.p)); }
+const SALE_NO_COUPON = '세일 상품이 담겨 있어 쿠폰은 쓸 수 없어요.';
 
 function renderCart(){
   const drawerItems = document.getElementById('drawerItems');
@@ -3328,7 +3332,7 @@ let widgetsRendered = false;
 
 function orderTotals(){
   const itemTotal = cartSubtotal();
-  const discount = appliedCoupon ? Math.min(appliedCoupon.discount, itemTotal) : 0;
+  const discount = (appliedCoupon && !couponBlocked()) ? Math.min(appliedCoupon.discount, itemTotal) : 0;
   const shipping = shippingFee(itemTotal);
   return { itemTotal, discount, shipping, grandTotal: itemTotal - discount + shipping };
 }
@@ -3376,7 +3380,7 @@ function openCheckout(){
     document.getElementById('coGuestBox').style.display = currentUser ? 'none' : '';
     document.getElementById('coGuestAgree').checked = false;
   }
-  if(bank && welcomeUsable() && !appliedCoupon) appliedCoupon = { code:'WELCOME', discount: myWelcome.amount, label:'첫 구매 쿠폰' };
+  if(bank && welcomeUsable() && !appliedCoupon && !couponBlocked()) appliedCoupon = { code:'WELCOME', discount: myWelcome.amount, label:'첫 구매 쿠폰' };
   renderWelcome();
   renderCheckoutSummary();
   checkoutView.classList.add('open');
@@ -3411,7 +3415,10 @@ function renderCheckoutSummary(){
   const bn = document.getElementById('coBankNote');
   if(bn) bn.textContent = `이 사이트에서는 돈이 빠져나가지 않아요. 아래 주문 버튼을 먼저 눌러 주세요. 주문이 접수되면 입금 계좌가 나와요. ${bankHours()}시간 안에 ${won(t.grandTotal)}을 그 계좌로 보내주셔야 주문이 확정돼요. 기한 안에 입금이 없으면 주문이 취소될 수 있어요.`;
   const msg = document.getElementById('couponMsg');
-  if(appliedCoupon){
+  if(couponBlocked()){
+    if(appliedCoupon){ appliedCoupon = null; }
+    msg.textContent = SALE_NO_COUPON; msg.className = 'auth-msg';
+  } else if(appliedCoupon){
     msg.textContent = appliedCoupon.code === 'WELCOME' ? '' : `${appliedCoupon.code} 적용됨 · ${appliedCoupon.label}`;
     msg.className = 'auth-msg success';
   }
@@ -3424,6 +3431,12 @@ document.getElementById('couponApply').addEventListener('click', async ()=>{
   if(!code){
     appliedCoupon = null;
     msg.textContent = ''; msg.className = 'auth-msg';
+    renderCheckoutSummary(); syncTossAmount();
+    return;
+  }
+  if(couponBlocked()){
+    appliedCoupon = null;
+    msg.textContent = SALE_NO_COUPON; msg.className = 'auth-msg error';
     renderCheckoutSummary(); syncTossAmount();
     return;
   }
@@ -3468,7 +3481,7 @@ document.getElementById('coSubmitBtn').addEventListener('click', async ()=>{
     name, phone, address, memo: [memo, optMemo() && `[옵션] ${optMemo()}`].filter(Boolean).join(' · ') || null,
     items: cart.map(l => ({ id:l.id, brand:l.p.brand, name:l.p.name, color:l.color, size:l.size, opt:l.opt || null, qty:l.qty, price:effPrice(l.p), preorder:isPoLine(l), ship:l.ship || null })),
     item_total: t.itemTotal, shipping: t.shipping, grand_total: t.grandTotal,
-    discount: t.discount, coupon_code: appliedCoupon ? appliedCoupon.code : null,
+    discount: t.discount, coupon_code: (appliedCoupon && !couponBlocked()) ? appliedCoupon.code : null,
     status: 'pending_payment',
   };
 
@@ -3519,7 +3532,7 @@ async function submitBankOrder(f){
   const items = cart.map(l => ({ id:l.id, color:l.color, size:l.size, qty:l.qty }));
   const { data, error } = await sbClient.rpc('place_bank_order', {
     p_items: items, p_name: f.name, p_phone: f.phone, p_address: f.address,
-    p_memo: [f.memo, optMemo() && `[옵션] ${optMemo()}`].filter(Boolean).join(' · ') || null, p_depositor: depositor, p_coupon: appliedCoupon ? appliedCoupon.code : null,
+    p_memo: [f.memo, optMemo() && `[옵션] ${optMemo()}`].filter(Boolean).join(' · ') || null, p_depositor: depositor, p_coupon: (appliedCoupon && !couponBlocked()) ? appliedCoupon.code : null,
   });
   btn.disabled = false;
   renderCheckoutSummary();
